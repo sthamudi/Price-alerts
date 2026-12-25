@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0e3e42">
+<title>Price Alerts</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#eef4f2;--card:#fff;--ink:#0e3e42;--soft:#54706f;--hi:#ffbe3c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#082225;--card:#103236;--ink:#e4f3ef;--soft:#96b5b2}}
+body{margin:0 auto;max-width:34rem;padding:calc(env(safe-area-inset-top) + 16px) 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.45 ui-rounded,-apple-system,sans-serif}
+h1{font-size:2rem;margin:0}h2{font-size:1.15rem;margin:28px 0 8px}small{color:var(--soft)}
+input,select,button{font:inherit;box-sizing:border-box;width:100%;padding:11px;margin:4px 0;border-radius:10px;border:1px solid var(--soft);background:var(--card);color:var(--ink)}
+button{background:var(--hi);color:#0e3e42;border:0;font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #8886}
+.row button{width:auto;padding:6px 10px}b{font-variant-numeric:tabular-nums}
+#msg{position:sticky;bottom:env(safe-area-inset-bottom);background:var(--hi);color:#0e3e42;border-radius:10px;padding:0 10px}
+</style></head><body>
+<h1>Price Alerts</h1><small id="when"></small>
+<div id="prices"></div>
+<h2 id="formTitle">New alert</h2>
+<select id="asset" aria-label="Asset"></select>
+<select id="kind" aria-label="Condition"><option value="drop">Drops by % from high</option><option value="below">Falls below $</option><option value="above">Rises above $</option></select>
+<input id="value" inputmode="decimal" placeholder="Percent or price, e.g. 5">
+<button id="add">Save alert</button>
+<div id="list"></div>
+<h2>Add an asset</h2>
+<select id="type" aria-label="Type"><option value="stock">US stock</option><option value="crypto">Cryptocurrency</option></select>
+<input id="sym" placeholder="AMZN, or a coin name like cardano" autocapitalize="off">
+<button id="addAsset">Add asset</button><div id="found"></div>
+<h2>Connect to GitHub</h2><small>Needed to save changes. The token stays on this device only.</small>
+<input id="repo" placeholder="username/repository" autocapitalize="off">
+<input id="token" type="password" placeholder="Fine-grained token">
+<button id="connect">Connect</button>
+<h2>Make a private ntfy topic</h2><button id="gen">Generate topic</button><input id="topic" readonly aria-label="Topic">
+<p id="msg" role="status"></p>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let data={assets:[],alerts:[]},state={prices:{},alerts:{}},editing=null,sha=null;
+const store=(k,v)=>{try{if(v!==undefined)localStorage.setItem(k,v);return localStorage.getItem(k)||''}catch(e){return''}};
+const say=t=>$('msg').textContent=t;
+const key=a=>a.type+':'+a.symbol,label=k=>{const s=k.split(':')[1];return k[0]==='s'?s:s[0].toUpperCase()+s.slice(1)};
+async function gh(method,body){
+ const r=await fetch(`https://api.github.com/repos/${store('repo')}/contents/watchlist.json`,{method,cache:'no-store',headers:{Authorization:'Bearer '+store('token'),Accept:'application/vnd.github+json'},body});
+ if(!r.ok)throw Error('GitHub error '+r.status+'. Check the repository name and token.');return r.json()}
+async function load(){
+ try{
+  if(store('token')){const f=await gh('GET');sha=f.sha;data=JSON.parse(atob(f.content.replace(/\n/g,'')))}
+  else data=await(await fetch('watchlist.json?'+Date.now())).json();
+  state=await(await fetch('state.json?'+Date.now())).json();
+ }catch(e){say(e.message)}
+ render()}
+async function save(change,done){
+ if(!store('token'))return say('Connect to GitHub first (bottom of the page).');
+ try{say('Saving…');const f=await gh('GET');const d=JSON.parse(atob(f.content.replace(/\n/g,'')));change(d);
+  const r=await gh('PUT',JSON.stringify({message:'Update watchlist',sha:f.sha,content:btoa(JSON.stringify(d,null,1))}));
+  sha=r.content.sha;data=d;render();say(done)}catch(e){say(e.message)}}
+function render(){
+ $('when').textContent=state.updated?'Last check '+new Date(state.updated).toLocaleString():'No price check yet';
+ $('prices').innerHTML=data.assets.map(a=>`<div class="row"><span>${esc(label(key(a)))}</span><b>${state.prices[key(a)]?'$'+state.prices[key(a)].toLocaleString('en-US',{maximumFractionDigits:6}):'waiting'}</b><button data-rm="${esc(key(a))}" aria-label="Remove">✕</button></div>`).join('')+(state.errors||[]).map(e=>`<small>${esc(e)}</small><br>`).join('');
+ $('asset').innerHTML=data.assets.map(a=>`<option value="${esc(key(a))}">${esc(label(key(a)))}</option>`).join('');
+ const words={drop:v=>`drops ${v}% from high`,below:v=>`below $${v}`,above:v=>`above $${v}`};
+ $('list').innerHTML=data.alerts.map(x=>`<div class="row"><span>${esc(label(x.asset))} ${esc(words[x.kind](x.value))}<br><small>${state.alerts[x.id]?.active?'Triggered':'Watching'}</small></span><span><button data-ed="${esc(x.id)}">Edit</button> <button data-del="${esc(x.id)}">Delete</button></span></div>`).join('')||'<p><small>No alerts yet. Add one above.</small></p>'}
+function reset(){editing=null;$('value').value='';$('formTitle').textContent='New alert'}
+$('add').onclick=()=>{const v=Number($('value').value.replace(',','.')),kind=$('kind').value,asset=$('asset').value;
+ if(!(v>0)||(kind==='drop'&&v>=100))return say('Enter a positive number. A percent must be under 100.');
+ const id=editing||Date.now().toString(36);
+ save(d=>{d.alerts=d.alerts.filter(x=>x.id!==id).concat({id,asset,kind,value:v})},'Alert saved').then(reset)};
+document.onclick=e=>{const t=e.target.dataset;
+ if(t.del&&confirm('Delete this alert?'))save(d=>d.alerts=d.alerts.filter(x=>x.id!==t.del),'Alert deleted');
+ if(t.ed){const x=data.alerts.find(a=>a.id===t.ed);editing=x.id;$('asset').value=x.asset;$('kind').value=x.kind;$('value').value=x.value;$('formTitle').textContent='Edit alert';$('formTitle').scrollIntoView()}
+ if(t.rm&&confirm('Remove this asset and its alerts?'))save(d=>{d.assets=d.assets.filter(a=>key(a)!==t.rm);d.alerts=d.alerts.filter(x=>x.asset!==t.rm)},'Asset removed');
+ if(t.coin)addAsset('crypto',t.coin)};
+function addAsset(type,symbol){save(d=>{if(!d.assets.some(a=>a.type===type&&a.symbol===symbol))d.assets.push({type,symbol})},'Asset added. Its price appears after the next check.')}
+$('addAsset').onclick=async()=>{const q=$('sym').value.trim();if(!q)return;
+ if($('type').value==='stock')return addAsset('stock',q.toUpperCase());
+ try{const r=await(await fetch('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(q))).json();
+ $('found').innerHTML=r.coins.slice(0,5).map(c=>`<button data-coin="${esc(c.id)}">Add ${esc(c.name)} (${esc(c.symbol)})</button>`).join('')||'No coin found'}catch(e){say('Coin search is busy. Try again in a minute.')}};
+$('repo').value=store('repo');
+$('connect').onclick=()=>{store('repo',$('repo').value.trim());if($('token').value)store('token',$('token').value.trim());$('token').value='';say('Connecting…');load().then(()=>{if(sha)say('Connected')})};
+$('gen').onclick=()=>{$('topic').value='px-'+[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');$('topic').select();say('Copy it now. It is not saved.')};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+load();
+</script></body></html>

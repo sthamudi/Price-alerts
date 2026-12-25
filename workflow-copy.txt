@@ -1,0 +1,37 @@
+name: Price alerts
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test notification
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: price-alerts
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Check prices
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+          COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
+          SEND_TEST: ${{ inputs.test }}
+        run: python3 monitor.py
+      - name: Save state
+        if: always()
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update prices"
+          git pull --rebase && git push
