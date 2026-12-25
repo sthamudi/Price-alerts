@@ -39,6 +39,12 @@
    "asset": "crypto:bitcoin",
    "kind": "below",
    "value": 48000
+  },
+  {
+   "id": "my31oifu",
+   "asset": "crypto:bitcoin",
+   "kind": "drop",
+   "value": 10
   }
  ]
 }
