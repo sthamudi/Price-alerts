@@ -33,5 +33,12 @@
    "symbol": "MSFT"
   }
  ],
- "alerts": []
+ "alerts": [
+  {
+   "id": "my2vywv6",
+   "asset": "crypto:bitcoin",
+   "kind": "below",
+   "value": 48000
+  }
+ ]
 }
