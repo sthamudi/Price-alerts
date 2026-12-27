@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-27T13:58:04+00:00",
+ "updated": "2026-12-27T14:34:13+00:00",
  "prices": {
-  "crypto:bitcoin": 49529,
-  "crypto:ethereum": 1583.07,
-  "crypto:solana": 60.11,
-  "crypto:dogecoin": 0.04837002,
+  "crypto:bitcoin": 49818,
+  "crypto:ethereum": 1596.22,
+  "crypto:solana": 60.5,
+  "crypto:dogecoin": 0.04863588,
   "stock:NVDA": 141.83,
   "stock:AAPL": 345.67,
   "stock:TSLA": 393.52,
