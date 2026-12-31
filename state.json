@@ -1,10 +1,10 @@
 {
- "updated": "2026-12-31T04:29:17+00:00",
+ "updated": "2026-12-31T05:28:22+00:00",
  "prices": {
-  "crypto:bitcoin": 51141,
-  "crypto:ethereum": 1643.86,
-  "crypto:solana": 61.13,
-  "crypto:dogecoin": 0.04808782,
+  "crypto:bitcoin": 51176,
+  "crypto:ethereum": 1643.41,
+  "crypto:solana": 61.11,
+  "crypto:dogecoin": 0.04796386,
   "stock:NVDA": 136.67,
   "stock:AAPL": 339.98,
   "stock:TSLA": 387.54,
@@ -19,7 +19,7 @@
   "my31oifu": {
    "sig": "crypto:bitcoin|drop|2",
    "active": false,
-   "high": 51141
+   "high": 51176
   }
  }
 }
